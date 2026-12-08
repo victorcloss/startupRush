@@ -5,6 +5,8 @@ import com.victorclossduarte.startupRush.enums.RoundStatus;
 import com.victorclossduarte.startupRush.enums.TournamentStatus;
 import com.victorclossduarte.startupRush.model.*;
 import com.victorclossduarte.startupRush.repository.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +15,8 @@ import java.util.*;
 
 @Service
 public class TournamentService {
+    private static final Logger log = LoggerFactory.getLogger(TournamentService.class);
+
     @Autowired
     private TournamentRepository tournamentRepository;
 
@@ -92,7 +96,7 @@ public class TournamentService {
         }
 
         if ((startupCount & (startupCount - 1)) != 0) {
-            throw new RuntimeException("O número de startups deve ser uma potência de 2 (4, 6, 8)");
+            throw new RuntimeException("O número de startups deve ser uma potência de 2 (4, 8, 16...)");
         }
         tournament.setStatus(TournamentStatus.EM_ANDAMENTO);
         tournament.setCurrentRound(1);
@@ -206,7 +210,7 @@ public class TournamentService {
                 startupRepository.save(champion);
                 tournament = tournamentRepository.save(tournament);
 
-                System.out.println("Torneio finalizado. Campeão: " + champion.getName() + " (ID: " + champion.getId() + ")");
+                log.info("Tournament {} finished, champion: {}", tournamentId, champion.getName());
             } else {
                 throw new RuntimeException("A batalha final não tem um vencedor definido");
             }

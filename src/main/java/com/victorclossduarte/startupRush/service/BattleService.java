@@ -8,6 +8,8 @@ import com.victorclossduarte.startupRush.model.StartupModel;
 import com.victorclossduarte.startupRush.repository.BattleRepository;
 import com.victorclossduarte.startupRush.repository.StartupBattleRepository;
 import com.victorclossduarte.startupRush.repository.StartupRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,8 @@ import java.util.Random;
 
 @Service
 public class BattleService {
+    private static final Logger log = LoggerFactory.getLogger(BattleService.class);
+
     @Autowired
     private BattleRepository battleRepository;
 
@@ -193,68 +197,50 @@ public class BattleService {
 
     @Transactional
     public BattleModel finalizeBattle(int battleId) {
-        try {
-            System.out.println("Iniciando finalização da batalha ID: " + battleId);
+        BattleModel battle = getBattleById(battleId);
 
-            BattleModel battle = battleRepository.findById(battleId)
-                    .orElseThrow(() -> new RuntimeException("Batalha não encontrada"));
-
-            System.out.println("Batalha recuperada. Status atual: " + battle.getStatus());
-
-            if (battle.getStatus() == BattleStatus.FINALIZADA) {
-                throw new RuntimeException("Esta batalha já foi finalizada");
-            }
-
-            if (battle.getParticipants().size() != 2) {
-                throw new RuntimeException("Uma batalha deve ter exatamente 2 startups");
-            }
-
-            List<StartupBattleModel> participants = battle.getParticipants();
-            StartupModel startup1 = startupRepository.findById(participants.get(0).getStartup().getId()).get();
-            StartupModel startup2 = startupRepository.findById(participants.get(1).getStartup().getId()).get();
-
-            System.out.println("Participantes: " + startup1.getName() + " vs " + startup2.getName());
-            System.out.println("Pontuações: " + startup1.getPoints() + " vs " + startup2.getPoints());
-
-            StartupModel winner;
-            if (startup1.getPoints() > startup2.getPoints()) {
-                winner = startup1;
-                battle.setSharkFight(false);
-            } else if (startup2.getPoints() > startup1.getPoints()) {
-                winner = startup2;
-                battle.setSharkFight(false);
-            } else {
-                battle.setSharkFight(true);
-                winner = executeSharkFight(battle, startup1, startup2);
-            }
-
-            System.out.println("Vencedor determinado: " + winner.getName());
-            battle.setWinner(winner);
-            battle.setStatus(BattleStatus.FINALIZADA);
-
-            BattleModel savedBattle = battleRepository.saveAndFlush(battle);
-            System.out.println("Batalha salva. ID: " + savedBattle.getId() + ", Status: " + savedBattle.getStatus());
-
-            for (StartupBattleModel participant : participants) {
-                participant.setPontuacaoFinal(participant.getStartup().getPoints());
-                startupBattleRepository.save(participant);
-            }
-            winner.setPoints(winner.getPoints() + 30);
-            winner.setWins(winner.getWins() + 1);
-            startupRepository.save(winner);
-            System.out.println("Pontos do vencedor atualizados: " + winner.getPoints());
-
-            BattleModel verifiedBattle = battleRepository.findById(battleId).get();
-            System.out.println("Verificação final da batalha - Status: " + verifiedBattle.getStatus());
-            System.out.println("Verificação final da batalha - Vencedor: " +
-                    (verifiedBattle.getWinner() != null ? verifiedBattle.getWinner().getName() : "null"));
-
-            return verifiedBattle;
-        } catch (Exception e) {
-            System.out.println("ERRO ao finalizar batalha: " + e.getMessage());
-            e.printStackTrace();
-            throw e;
+        if (battle.getStatus() == BattleStatus.FINALIZADA) {
+            throw new RuntimeException("Esta batalha já foi finalizada");
         }
+
+        List<StartupBattleModel> participants = battle.getParticipants();
+        if (participants.size() != 2) {
+            throw new RuntimeException("Uma batalha deve ter exatamente 2 startups");
+        }
+
+        StartupModel startup1 = findStartup(participants.get(0).getStartup().getId());
+        StartupModel startup2 = findStartup(participants.get(1).getStartup().getId());
+
+        StartupModel winner;
+        if (startup1.getPoints() != startup2.getPoints()) {
+            winner = startup1.getPoints() > startup2.getPoints() ? startup1 : startup2;
+            battle.setSharkFight(false);
+        } else {
+            battle.setSharkFight(true);
+            winner = executeSharkFight(battle, startup1, startup2);
+        }
+
+        battle.setWinner(winner);
+        battle.setStatus(BattleStatus.FINALIZADA);
+        BattleModel savedBattle = battleRepository.saveAndFlush(battle);
+
+        for (StartupBattleModel participant : participants) {
+            participant.setPontuacaoFinal(participant.getStartup().getPoints());
+            startupBattleRepository.save(participant);
+        }
+
+        winner.setPoints(winner.getPoints() + 30);
+        winner.setWins(winner.getWins() + 1);
+        startupRepository.save(winner);
+
+        log.info("Battle {} finished: {} vs {}, winner {} (shark fight: {})",
+                battleId, startup1.getName(), startup2.getName(), winner.getName(), battle.getSharkFight());
+        return savedBattle;
+    }
+
+    private StartupModel findStartup(int id) {
+        return startupRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Startup não encontrada"));
     }
 
     private StartupModel executeSharkFight(BattleModel battle, StartupModel startup1, StartupModel startup2) {

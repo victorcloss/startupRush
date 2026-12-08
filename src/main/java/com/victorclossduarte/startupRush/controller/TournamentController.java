@@ -135,7 +135,6 @@ public class TournamentController {
             }
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMessage", "Erro ao avançar rodada: " + e.getMessage());
-            e.printStackTrace();
         }
         return "redirect:/tournaments/" + id;
     }

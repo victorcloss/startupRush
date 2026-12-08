@@ -154,25 +154,25 @@
     <hr class="sidebar-divider">
     <ul class="nav flex-column">
         <li class="nav-item">
-            <a class="nav-link" th:classappend="${#httpServletRequest.getRequestURI() == '/' ? 'active' : ''}" href="/">
+            <a class="nav-link" th:classappend="${currentUri != null and currentUri == '/' ? 'active' : ''}" href="/">
                 <i class="fas fa-home"></i>
                 <span>Home</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" th:classappend="${#httpServletRequest.getRequestURI().startsWith('/startups') ? 'active' : ''}" href="/startups">
+            <a class="nav-link" th:classappend="${currentUri != null and currentUri.startsWith('/startups') ? 'active' : ''}" href="/startups">
                 <i class="fas fa-rocket"></i>
                 <span>Startups</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" th:classappend="${#httpServletRequest.getRequestURI().startsWith('/market-analysis') ? 'active' : ''}" href="/startups">
+            <a class="nav-link" th:classappend="${currentUri != null and currentUri.startsWith('/market-analysis') ? 'active' : ''}" href="/market-analysis">
                 <i class="fas fa-chart-line"></i>
                 <span>Análise de Mercado</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" th:classappend="${#httpServletRequest.getRequestURI().startsWith('/tournaments') ? 'active' : ''}" href="/tournaments">
+            <a class="nav-link" th:classappend="${currentUri != null and currentUri.startsWith('/tournaments') ? 'active' : ''}" href="/tournaments">
                 <i class="fas fa-trophy"></i>
                 <span>Torneios</span>
             </a>
@@ -186,14 +186,14 @@
 <nav class="topbar navbar navbar-expand navbar-light">
     <div class="container-fluid">
         <div class="d-flex align-items-center">
-            <h4 class="me-3 mb-0 text-gray-800" th:text="${#httpServletRequest.getRequestURI() == '/' ? 'Dashboard' : (#httpServletRequest.getRequestURI().startsWith('/startups') ? 'Gerenciamento de Startups' : (#httpServletRequest.getRequestURI().startsWith('/tournaments') ? 'Gerenciamento de Torneios' : 'Startup Rush'))}">Dashboard</h4>
+            <h4 class="me-3 mb-0 text-gray-800" th:text="${currentUri != null and currentUri == '/' ? 'Dashboard' : (currentUri != null and currentUri.startsWith('/startups') ? 'Gerenciamento de Startups' : (currentUri != null and currentUri.startsWith('/tournaments') ? 'Gerenciamento de Torneios' : 'Startup Rush'))}">Dashboard</h4>
         </div>
         <ul class="navbar-nav ml-auto">
             <div class="topbar-divider"></div>
             <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
                     <span class="me-2 d-none d-lg-inline text-gray-600 small">Admin</span>
-                    <img class="img-profile rounded-circle" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" style="height: 32px; width: 32px;">
+                    <i class="fas fa-user-circle fa-2x text-gray-600" aria-hidden="true"></i>
                 </a>
             </li>
         </ul>
